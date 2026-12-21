@@ -58,6 +58,7 @@ HTTP endpoints:
 - `GET /readyz` - upstream readiness checks
 - `GET /metricsz` - rolling tool latency/error metrics
 - `GET /.well-known/oauth-protected-resource` - OAuth 2.1 protected-resource metadata
+- `GET <SPCTRE_MCP_HTTP_PATH>/server-card` - [MCP Server Card](https://github.com/modelcontextprotocol/ext-server-card) (SEP-2127) with the running version and public endpoint
 
 Required request headers:
 
