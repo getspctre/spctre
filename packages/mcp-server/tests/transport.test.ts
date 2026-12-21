@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Server } from "node:http";
 import type { SpctreConfig } from "../src/config.js";
@@ -109,6 +110,25 @@ describe("stateless HTTP transport", () => {
         bearer_methods_supported: ["header"],
       }),
     );
+  });
+
+  it("serves an MCP Server Card carrying the package version and public endpoint", async () => {
+    const { app } = makeApp();
+    const baseUrl = await listen(app);
+    const response = await fetch(`${baseUrl}/mcp/server-card`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/mcp-server-card+json");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+
+    const card = await response.json();
+    const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+    expect(card.version).toBe(version);
+    expect(card.name).toMatch(/^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
+    expect(card.description.length).toBeLessThanOrEqual(100);
+    expect(card.remotes).toEqual([
+      expect.objectContaining({ type: "streamable-http", url: "https://mcp.spctre.example/mcp" }),
+    ]);
   });
 
   it("creates an isolated protocol server for each stateless request", async () => {

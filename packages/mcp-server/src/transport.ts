@@ -14,6 +14,7 @@ import { buildToolMetricsSnapshot } from "./metrics.js";
 import { errorMessage } from "./handlers/context.js";
 import { parseBearerFromAuthHeader, parseAllowedSourceIps, getClientIp } from "./util.js";
 import { TokenBucketRateLimiter, rateLimitKey, type RateLimiter } from "./rate-limit.js";
+import { SPCTRE_MCP_VERSION } from "./version.js";
 
 // Serve legacy stdio clients through 2026-12-31. Beginning 2027-01-01, the
 // server rejects claim-less 2025-era openings and accepts only modern MCP.
@@ -98,6 +99,36 @@ export async function startHttp(config: SpctreConfig): Promise<void> {
   process.on("SIGTERM", shutdown);
 }
 
+const MCP_SERVER_DOCUMENTATION_URL =
+  "https://docs.spctre.dev/help-docs/developer/integrations/mcp-server";
+
+/** The MCP Server Card (SEP-2127) for a deployment whose MCP endpoint is `mcpUrl`. */
+export function buildServerCard(mcpUrl: string) {
+  return {
+    $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+    name: "dev.spctre/control-plane",
+    title: "Spctre",
+    description: "Read policies, decisions, escalations and evidence in a Spctre workspace.",
+    version: SPCTRE_MCP_VERSION,
+    websiteUrl: "https://spctre.dev",
+    repository: { url: "https://github.com/getspctre/spctre", source: "github" },
+    remotes: [
+      {
+        type: "streamable-http",
+        url: mcpUrl,
+        headers: [
+          {
+            name: "Authorization",
+            description: "Bearer token issued by the user's Spctre workspace",
+            isRequired: true,
+            isSecret: true,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 /** Exempt from the control plane's source-IP allowlist, and free of database work. */
 export const UPSTREAM_HEALTH_PATH = "/api/health";
 
@@ -151,8 +182,22 @@ export function createHttpApp(
       authorization_servers: config.oauthIssuer ? [config.oauthIssuer] : [],
       scopes_supported: config.oauthScopes ?? ["mcp:read", "mcp:write"],
       bearer_methods_supported: ["header"],
-      resource_documentation: "https://docs.spctre.dev/mcp-server",
+      resource_documentation: MCP_SERVER_DOCUMENTATION_URL,
     });
+  });
+
+  // MCP Server Card (SEP-2127), at the location the extension recommends:
+  // `<streamable-http-url>/server-card`. Built from the running package's
+  // version and this deployment's public endpoint, so a discovery document
+  // that links here never advertises a version or URL the server isn't serving.
+  app.get(`${config.httpPath.replace(/\/+$/, "")}/server-card`, (_req: Request, res: Response) => {
+    res
+      .set({
+        "Content-Type": "application/mcp-server-card+json",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=3600",
+      })
+      .send(JSON.stringify(buildServerCard(oauthResource)));
   });
 
   app.get("/healthz", (_req: Request, res: Response) => {
