@@ -7,6 +7,9 @@ overrides:
   postcss>nanoid: 3.3.18
   '@scalar/types>nanoid': 5.1.16
   '@grpc/grpc-js': '>=1.14.5'
+  # A floor inside the major for the December advisories. foreground-child asks
+  # for ^7.0.6, which already admits 7.1.2, but a lockfile update left it on 7.0.6.
+  cross-spawn@^7.0.0: ^7.1.2
   # Also a floor. 857b24bc pinned this at 1.18.1 to clear an advisory, but an
   # exact override outranks a declared range, so when Dependabot #260 raised
   # packages/mcp-server to `^1.20.0` the lockfile stayed on 1.18.1 — a version
@@ -80,7 +83,10 @@ overrides:
   # patched release and a plain lockfile update reached it. Prefer that when it
   # works — an override is a standing commitment to re-check by hand.
   qs: '>=6.16.1'
-  websocket-driver: 0.7.5
+  # Same mistake again, from 857b24bc: `0.7.5` cleared July's advisory and then
+  # held faye-websocket (via firebase) on the version December's name, though
+  # its `>=0.5.1` range admits the fix. A floor within 0.8.
+  websocket-driver: ^0.8.3
   # A floor, not a pin, and the reason this needed changing rather than adding:
   # an exact override outranks whatever next asks for, so pinning 0.35.3 held
   # sharp *at* the version carrying GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545
