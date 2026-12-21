@@ -26,6 +26,13 @@ function isDocsHost(request: NextRequest): boolean {
   return host.replace(/:\d+$/, "") === DOCS_HOST;
 }
 
+// Paths that already address a docs page on every host.
+function isDocsPagePath(pathname: string): boolean {
+  return (
+    pathname === "/api-docs" || pathname === "/help-docs" || pathname.startsWith("/help-docs/")
+  );
+}
+
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname) || hasAnyPrefix(pathname, PUBLIC_PATH_PREFIXES);
 }
@@ -379,11 +386,17 @@ export async function proxy(request: NextRequest) {
   // the search endpoint Orama calls, and paths that rewrite under /help-docs.
   // Every other API path falls through to the session gate below, and this runs
   // after rate limiting so docs traffic is limited like anything else.
+  //
+  // The docs pages render their links with the app-host paths (the Fumadocs
+  // source's `/help-docs` baseUrl, and the `/api-docs` nav link), so a path
+  // that already names a docs page is left alone and served by the branches
+  // below exactly as on the app host. Prefixing it again would send every
+  // in-page link to `/help-docs/help-docs/...` and 404.
   if (isDocsHost(request)) {
     if (isDocsApiPath(pathname)) {
       return passThrough(request, nonce);
     }
-    if (!isApiPath(pathname)) {
+    if (!isApiPath(pathname) && !isDocsPagePath(pathname)) {
       const url = request.nextUrl.clone();
       url.pathname = pathname === "/" ? "/help-docs" : "/help-docs" + pathname;
       const csp = buildCsp(nonce);

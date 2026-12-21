@@ -330,6 +330,25 @@ describe("docs host bypass", () => {
     expect(response.headers.get("x-middleware-rewrite")).toContain("/help-docs/getting-started");
   });
 
+  it.each(["/help-docs", "/help-docs/developer", "/api-docs"])(
+    "does not prefix %s again, so the docs pages' own links resolve",
+    async (path) => {
+      process.env.DATABASE_URL = "postgres://spctre.test/app";
+
+      const { proxy } = await import("../proxy");
+      const response = await proxy(makeRequest(path, "203.0.113.10", { headers: docsHeaders }));
+
+      expect(response.headers.get("x-middleware-rewrite") ?? "").not.toContain(
+        "/help-docs/help-docs",
+      );
+      expect(response.headers.get("x-middleware-rewrite") ?? "").not.toContain(
+        "/help-docs/api-docs",
+      );
+      expect(response.status).not.toBe(401);
+      expect(response.headers.get("location")).toBeNull();
+    },
+  );
+
   it("serves the docs search endpoint without a session", async () => {
     process.env.DATABASE_URL = "postgres://spctre.test/app";
 
