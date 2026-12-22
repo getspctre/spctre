@@ -24,6 +24,14 @@
  *
  * Idempotent: re-running updates the grants and rotates the keys.
  *
+ * With SPCTRE_SEED_WORKSPACE_SLUG set, the reviewers go into the workspace with
+ * that slug on the tenant, created if it does not exist yet, instead of
+ * SPCTRE_SEED_WORKSPACE_ID. That is for a fixture that publishes: on a plan
+ * entitled to bulk simulation, publishing replays the workspace's retained
+ * evidence and refuses any regression, so a workspace other traffic records
+ * evidence in can end up refusing every draft. A workspace of its own has no
+ * evidence, and the gate is satisfied by there being nothing to replay.
+ *
  * Usage (local):
  *   pnpm exec tsx db/seeds/review-principals.ts
  *
@@ -34,6 +42,9 @@
  *   gcloud run jobs execute <prefix>-migrate --region <region> --wait \
  *     --args="node_modules/.bin/tsx,db/seeds/review-principals.ts" \
  *     --update-env-vars=SPCTRE_SEED_TENANT_ID=...,SPCTRE_SEED_WORKSPACE_ID=...
+ *
+ * (or SPCTRE_SEED_WORKSPACE_SLUG=... in place of the id, for a workspace of the
+ * seed's own; see above).
  *
  * The overrides apply to that execution only; the job keeps running migrations.
  *
@@ -85,7 +96,8 @@ const TENANT_ID = process.env.SPCTRE_SEED_TENANT_ID ?? "00000000-0000-0000-0000-
  * environment, unset locally.
  */
 const KEYS_SECRET = process.env.SPCTRE_SEED_KEYS_SECRET ?? "";
-const WORKSPACE_ID = process.env.SPCTRE_SEED_WORKSPACE_ID ?? "00000000-0000-0000-0000-000000000002";
+const WORKSPACE_SLUG = process.env.SPCTRE_SEED_WORKSPACE_SLUG ?? "";
+let WORKSPACE_ID = process.env.SPCTRE_SEED_WORKSPACE_ID ?? "00000000-0000-0000-0000-000000000002";
 
 interface SeedReviewer {
   displayName: string;
@@ -122,6 +134,18 @@ const REVIEWERS: SeedReviewer[] = [
 ];
 
 const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => {} });
+
+/** The id of the workspace with `slug` on the tenant, creating it if needed. */
+async function ensureWorkspace(slug: string): Promise<string> {
+  // DO UPDATE rather than DO NOTHING so RETURNING yields the existing row too.
+  const [workspace] = await sql<{ id: string }[]>`
+    INSERT INTO workspace (tenant_id, slug, name)
+    VALUES (${TENANT_ID}, ${slug}, ${slug})
+    ON CONFLICT (tenant_id, slug) DO UPDATE SET slug = EXCLUDED.slug
+    RETURNING id
+  `;
+  return workspace.id;
+}
 
 /**
  * Requires one approval from each seeded reviewer's role, replacing whatever
@@ -252,6 +276,7 @@ async function publishKeys(body: string): Promise<void> {
 }
 
 async function main() {
+  if (WORKSPACE_SLUG) WORKSPACE_ID = await ensureWorkspace(WORKSPACE_SLUG);
   console.log(`Seeding reviewers in workspace ${WORKSPACE_ID} (tenant ${TENANT_ID})\n`);
 
   const roles = await seedApprovalWorkflow();
@@ -259,6 +284,11 @@ async function main() {
 
   const envLines: string[] = [];
   const publicLines: string[] = [];
+
+  // The keys are bound to this workspace, so whoever uses them is acting in it;
+  // a caller that also needs its slug (a browser session, say) needs its id.
+  envLines.push(`SPCTRE_REVIEW_WORKSPACE_ID=${WORKSPACE_ID}`, "");
+  publicLines.push(`SPCTRE_REVIEW_WORKSPACE_ID=${WORKSPACE_ID}`);
 
   for (const reviewer of REVIEWERS) {
     const { principalId, token } = await seedReviewer(reviewer);
