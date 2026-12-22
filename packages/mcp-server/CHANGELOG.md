@@ -1,5 +1,11 @@
 # @spctre/mcp-server
 
+## 0.4.0
+
+### Minor Changes
+
+- 609836f: Serve an MCP Server Card (SEP-2127) at `<http-path>/server-card` over the HTTP transport, built from the running package version and the deployment's public endpoint. Also point the OAuth protected-resource metadata's `resource_documentation` at the MCP server page that exists.
+
 ## 0.3.5
 
 ### Patch Changes
