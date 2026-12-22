@@ -7,7 +7,7 @@ import { getWorkspaceContext } from "@/lib/workspace";
 import { getAppViewMode } from "@/lib/app-view-mode-server";
 import { canUseDemoFallbackData } from "@/lib/demo-guard";
 import {
-  getApprovals,
+  getReviewApprovals,
   getReviewArtifacts,
   listBranches,
   listBranchRevisions,
@@ -47,7 +47,7 @@ import { swallow } from "@/lib/platform/swallow";
 type ReviewWorkspaceContext = Awaited<ReturnType<typeof getWorkspaceContext>>;
 type Actor = Awaited<ReturnType<typeof getActiveActor>>["actor"];
 type Branch = Awaited<ReturnType<typeof listBranches>>[number];
-type Approval = Awaited<ReturnType<typeof getApprovals>>[number];
+type Approval = Awaited<ReturnType<typeof getReviewApprovals>>[number];
 type ReviewArtifactsModel = NonNullable<Awaited<ReturnType<typeof getReviewArtifacts>>>;
 type BranchRevision = Awaited<ReturnType<typeof listBranchRevisions>>[number];
 type RevisionRule = Awaited<ReturnType<typeof getRulesForRevision>>[number];
@@ -129,8 +129,8 @@ async function loadActiveRevisionData(
     return [[], null, [], []];
   }
   return Promise.all([
-    getApprovals(activeBranch.activeRevision, workspaceContext.tenantId).catch(
-      swallow("getApprovals", []),
+    getReviewApprovals(activeBranch.activeRevision, workspaceContext.tenantId).catch(
+      swallow("getReviewApprovals", []),
     ),
     getReviewArtifacts(
       activeBranch.id,

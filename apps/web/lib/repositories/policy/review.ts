@@ -31,10 +31,29 @@ export interface ReviewArtifacts {
   bundle: AgtCompatiblePolicyBundle;
 }
 
+/**
+ * A revision's approvals as the review console needs them: `reviewer` is the
+ * display name where there is one, which is no use for telling which decision
+ * is the signed-in reviewer's own, so the principal id rides along.
+ */
+export type ReviewApproval = PolicyApproval & { reviewerId: string };
+
+/**
+ * A revision's approvals in the published shape. These are embedded in bundles
+ * and compliance exports, so they carry exactly the PolicyApproval fields.
+ */
 export async function getApprovals(
   revisionId: string,
   tenantId: string,
 ): Promise<PolicyApproval[]> {
+  const approvals = await getReviewApprovals(revisionId, tenantId);
+  return approvals.map(({ reviewerId: _reviewerId, ...approval }) => approval);
+}
+
+export async function getReviewApprovals(
+  revisionId: string,
+  tenantId: string,
+): Promise<ReviewApproval[]> {
   if (!sql) return [];
   const rows = await sql<
     {
@@ -57,6 +76,7 @@ export async function getApprovals(
   `;
   return rows.map((row) => ({
     reviewer: row.reviewer_name ?? row.reviewer_id,
+    reviewerId: row.reviewer_id,
     role: row.reviewer_role,
     status: row.status as PolicyApproval["status"],
     reviewedAt: row.reviewed_at?.toISOString(),

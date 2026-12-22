@@ -16,7 +16,7 @@ import { ALL_REVIEWER_ROLES } from "@/lib/approval-config";
 import type { BranchRevision } from "@/lib/domains/review/service";
 import type { Principal } from "@/lib/actors";
 import type { BranchPermissionSnapshot } from "@/lib/actors";
-import { ApprovalPanel, PublishGate } from "./approval-panel";
+import { ApprovalPanel, PublishGate, type ReviewApproval } from "./approval-panel";
 import { RevisionHistory } from "./revision-history";
 import { MockApprovalSummary } from "./review-approval-subsections";
 import { PublishSubsectionTabs } from "./publish-subsection-tabs";
@@ -25,7 +25,7 @@ interface ReviewApprovalsSectionProps {
   activeBranch: PolicyBranch | undefined;
   usingRealBranch: boolean;
   approvalRules: PolicyApprovalRule[];
-  approvals: PolicyApproval[];
+  approvals: ReviewApproval[];
   readiness: PublishReadiness;
   isPublished: boolean;
   actor: Principal;
@@ -37,7 +37,7 @@ interface ReviewPublishSectionProps {
   activeBranch: PolicyBranch | undefined;
   usingRealBranch: boolean;
   approvalRules: PolicyApprovalRule[];
-  approvals: PolicyApproval[];
+  approvals: ReviewApproval[];
   compatibilityReport: BundleCompatibilityReport | null;
   approvalWorkflow: ApprovalWorkflowSnapshot | null;
   readiness: PublishReadiness;
