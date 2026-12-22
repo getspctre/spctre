@@ -1,5 +1,11 @@
 # @spctre/mcp-server
 
+## 0.4.1
+
+### Patch Changes
+
+- 2ccc7de: Require axios 1.21.1 or later (GHSA-6746-99mh-37fc).
+
 ## 0.4.0
 
 ### Minor Changes
