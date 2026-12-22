@@ -10,6 +10,13 @@ import type {
   SimulationRegressionSummary,
 } from "@spctre/policy-schema";
 import { runSimulation } from "@/app/evidence/actions";
+
+/**
+ * An approval as the console shows it. `reviewer` is the reviewer's display
+ * name where they have one, so the signed-in reviewer's own decision is found
+ * by `reviewerId`, the principal id.
+ */
+export type ReviewApproval = PolicyApproval & { reviewerId: string };
 import type { SimulationState } from "@/app/evidence/actions";
 import { addApproval, publishRevision } from "./publish-actions";
 import type { ApprovalState, PublishState } from "./publish-actions";
@@ -28,7 +35,7 @@ interface ApprovalPanelProps {
   allRoles: readonly string[];
   requiredRoles: string[];
   approvalRules?: Array<{ role: string; requiredCount: number }>;
-  approvals: PolicyApproval[];
+  approvals: ReviewApproval[];
   isPublished: boolean;
   actorId: string;
   actorName: string;
@@ -41,13 +48,13 @@ export function getPolicyApprovalRoleSummary({
   role,
   actorId,
 }: {
-  approvals: PolicyApproval[];
+  approvals: ReviewApproval[];
   role: string;
   actorId: string;
 }) {
   const roleApprovals = approvals.filter((approval) => approval.role === role);
   return {
-    actorApproval: roleApprovals.find((approval) => approval.reviewer === actorId),
+    actorApproval: roleApprovals.find((approval) => approval.reviewerId === actorId),
     approvedCount: roleApprovals.filter((approval) => approval.status === "APPROVED").length,
   };
 }
@@ -202,7 +209,7 @@ function ApprovalRoleCard({
 }: {
   role: string;
   revisionId: string;
-  approvals: PolicyApproval[];
+  approvals: ReviewApproval[];
   actorId: string;
   isRequired: boolean;
   requiredCount: number | undefined;
