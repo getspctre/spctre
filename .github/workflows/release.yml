@@ -71,7 +71,10 @@ jobs:
       matrix:
         include:
           - target: darwin-arm64
-            runner: macos-14
+            # Apple-silicon macOS. macos-14 is no longer offered ("The
+            # configuration 'macos-14-arm64-us-default' is not supported"), which
+            # cancelled this job instantly and every release run with it.
+            runner: macos-15
             node_file: spctre_policy_core.darwin-arm64.node
           - target: darwin-x64
             # Intel macOS. macos-13 was retired 2025-12-04; macos-15-intel is
